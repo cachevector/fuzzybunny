@@ -45,7 +45,7 @@ print(f"Similarity: {score:.2f}")
 # Ranking candidates
 candidates = ["apple", "apricot", "banana", "cherry"]
 results = fuzzybunny.rank("app", candidates, top_n=2)
-# [('apple', 0.6), ('apricot', 0.42)]
+# scores rounded: [('apple', 0.6), ('apricot', 0.286)]
 ```
 
 ## Advanced Usage
@@ -70,7 +70,7 @@ score = fuzzybunny.partial_ratio("apple", "apple pie") # 1.0
 
 # Using rank with partial mode
 results = fuzzybunny.rank("apple", ["apple pie", "banana"], mode="partial")
-# [('apple pie', 1.0), ('banana', 0.18)]
+# scores rounded: [('apple pie', 1.0), ('banana', 0.2)]
 ```
 
 ### Pandas Integration

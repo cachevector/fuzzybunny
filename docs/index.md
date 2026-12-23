@@ -25,7 +25,7 @@ print(f"Similarity: {score:.2f}")
 # Ranking candidates
 candidates = ["apple", "apricot", "banana", "cherry"]
 results = fuzzybunny.rank("app", candidates, top_n=2)
-# [('apple', 0.6), ('apricot', 0.42)]
+# [('apple', 0.6), ('apricot', 0.286)]
 ```
 
 ## Installation

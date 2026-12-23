@@ -11,7 +11,7 @@ import fuzzybunny
 
 # Matches well even with different word orders and lengths
 score = fuzzybunny.wratio("fuzzy bunny", "bunny fuzzy!!!")
-# 1.0 (Token sort/set will match and WRatio will pick the best)
+# 0.786 (rounded)
 ```
 
 ## Hybrid Scorer
