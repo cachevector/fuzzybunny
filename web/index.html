@@ -1,0 +1,319 @@
+<!doctype html>
+<html lang="en" data-theme="light" style="--cv-accent-light: #9d0006; --cv-accent-dark: #fb4934">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FuzzyBunny: fast fuzzy string matching for Python</title>
+<meta name="description" content="Fuzzy string matching and ranking for Python, with a C++ core. Installation, scorers, batch matching, pandas and API reference.">
+<link rel="canonical" href="https://fuzzybunny.cachevector.org/">
+<meta property="og:title" content="FuzzyBunny: fast fuzzy string matching for Python">
+<meta property="og:description" content="Fuzzy string matching and ranking for Python, with a C++ core. Installation, scorers, batch matching, pandas and API reference.">
+<meta property="og:url" content="https://fuzzybunny.cachevector.org/">
+<meta property="og:type" content="website">
+<link rel="icon" href="favicon.png" type="image/png">
+<script>
+(function () {
+  var m = document.cookie.match(/(?:^|; )cv-theme=(light|dark)/);
+  document.documentElement.dataset.theme = m ? m[1] : matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+})();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Epilogue:wght@400;500;600;700&amp;family=DM+Mono:wght@400;500&amp;display=swap">
+<link rel="stylesheet" href="cv.css">
+<link rel="stylesheet" href="site.css">
+<style>
+.rank form { display: flex; flex-wrap: wrap; gap: 14px; margin-bottom: 20px; }
+.rank label { font-size: 0.8125rem; color: var(--cv-fg-subtle); flex: 2 1 200px; }
+.rank label + label { flex: 1 1 130px; }
+.rank input, .rank select { display: block; width: 100%; height: 44px; margin-top: 4px; padding: 0 12px; font-size: 1rem; color: var(--cv-fg); background: var(--cv-bg); border: 1px solid var(--cv-line-strong); border-radius: 0; }
+.rank ol { list-style: none; }
+.rank li { position: relative; display: flex; justify-content: space-between; padding: 10px 12px; margin-bottom: 4px; color: var(--cv-fg); font-variant-numeric: tabular-nums; }
+.rank li i { position: absolute; inset: 0 auto 0 0; background: var(--cv-accent); opacity: 0.2; transition: width 0.25s ease; }
+.rank li span { position: relative; }
+</style>
+</head>
+<body>
+<a class="skip" href="#docs">Skip to documentation</a>
+<header class="nav"><div class="cv-container nav-in">
+<div class="brand"><a class="parent" href="https://cachevector.org" aria-label="CacheVector"><img src="cachevector.svg" alt="" width="26" height="18"><span>CacheVector</span></a><span class="sep" aria-hidden="true">/</span><a href="./"><img class="mark" src="favicon.png" alt="">FuzzyBunny</a></div>
+<nav class="nav-links" aria-label="Site"><a href="#docs">Docs</a><a class="opt" href="https://pypi.org/project/fuzzybunny/">PyPI</a><a href="https://github.com/cachevector/fuzzybunny">GitHub</a>
+<button class="theme" type="button" aria-label="Switch between light and dark theme"><svg class="moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg><svg class="sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M1 12h2M21 12h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4"/></svg></button></nav>
+</div></header>
+<main>
+<section class="hero"><div class="cv-container hero-in">
+<div>
+<h1>Find the right string, even when it’s spelled wrong</h1>
+<p class="lede">FuzzyBunny scores and ranks similar strings in Python. The matching runs in C++, with seven scorers, parallel batch matching and pandas support.</p>
+<div class="actions"><a class="cv-btn" href="#docs">Read the docs</a><button type="button" class="cv-btn cv-btn-ghost" data-copy="pip install fuzzybunny" title="Copy">pip install fuzzybunny</button></div>
+</div>
+<div class="demo"><span class="cv-halftone" aria-hidden="true"></span>
+<div class="panel rank">
+<form onsubmit="return false">
+<label>Search for <input id="q" value="jon smith" autocomplete="off" spellcheck="false" maxlength="60"></label>
+<label>Scorer <select id="s"><option>wratio</option><option>levenshtein</option><option>token_sort</option><option>token_set</option><option>jaccard</option></select></label>
+</form>
+<ol id="out" aria-live="polite"></ol>
+<p class="cap">This runs a JavaScript copy of the FuzzyBunny scorers in your browser. Try each scorer to see the order change.</p>
+</div>
+</div>
+</div></section>
+<div class="cv-container docs" id="docs">
+<nav class="toc" aria-label="Documentation"><ul>
+<li><a href="#install">Install</a></li>
+<li><a href="#quick-start">Quick start</a></li>
+<li><a href="#choose-a-scorer">Choose a scorer</a></li>
+<li><a href="#normalization">Normalization</a></li>
+<li><a href="#match-many-queries">Match many queries</a></li>
+<li><a href="#blend-scorers">Blend scorers</a></li>
+<li><a href="#use-your-own-scorer">Use your own scorer</a></li>
+<li><a href="#pandas-and-numpy">pandas and NumPy</a></li>
+<li><a href="#api-reference">API reference</a></li>
+<li><a href="#performance">Performance</a></li>
+</ul></nav>
+<article class="body">
+<h2 id="install">Install</h2>
+<div class="code"><pre tabindex="0"><code>pip install fuzzybunny
+</code></pre></div>
+<p>FuzzyBunny needs Python 3.8 or newer. If pip has to build from source, you also need a C++17 compiler.</p>
+<p><code>batch_match</code> uses OpenMP to run on several cores. Linux with GCC and Windows with MSVC need nothing extra. On macOS, install <code>libomp</code> before you build from source:</p>
+<div class="code"><pre tabindex="0"><code>brew install libomp
+</code></pre></div>
+<h2 id="quick-start">Quick start</h2>
+<div class="code"><pre tabindex="0"><code>import fuzzybunny
+
+<span class="c"># Compare two strings. 1.0 is identical.</span>
+fuzzybunny.levenshtein(&quot;kitten&quot;, &quot;sitting&quot;)
+<span class="c"># 0.5714285714285714</span>
+
+<span class="c"># Find the best matches in a list</span>
+names = [&quot;John Smith&quot;, &quot;Smith, Jon&quot;, &quot;Jane Smythe&quot;, &quot;Joan Smithers&quot;]
+fuzzybunny.rank(&quot;jon smith&quot;, names, scorer=&quot;wratio&quot;, top_n=2)
+<span class="c"># [('Smith, Jon', 1.0), ('John Smith', 0.9)]</span>
+</code></pre></div>
+<p><code>rank</code> returns <code>(string, score)</code> pairs, best first. Ties are sorted alphabetically.</p>
+<blockquote>
+<p>The default scorer is <code>levenshtein</code>, which cares about word order. It puts "Smith, Jon" last in the example above, at 0.11. Use <code>wratio</code> if you aren't sure which one you need.</p>
+</blockquote>
+<h2 id="choose-a-scorer">Choose a scorer</h2>
+<p>Every scorer returns a value from 0.0 to 1.0. You can call each one directly, or pass its name to <code>rank</code> and <code>batch_match</code>.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Scorer</th>
+<th>Compares</th>
+<th>Good for</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>levenshtein</code></td>
+<td>Character edits: 1 − distance ÷ longer length</td>
+<td>Typos in short strings</td>
+</tr>
+<tr>
+<td><code>partial_ratio</code></td>
+<td>The shorter string against every same-length slice of the longer one</td>
+<td>A query inside a longer title</td>
+</tr>
+<tr>
+<td><code>jaccard</code></td>
+<td>Shared words ÷ all distinct words</td>
+<td>Tags and keyword lists</td>
+</tr>
+<tr>
+<td><code>token_sort</code></td>
+<td>Edits after sorting the words</td>
+<td>Names in a different order</td>
+</tr>
+<tr>
+<td><code>token_set</code></td>
+<td>Shared words, ignoring order and repeats</td>
+<td>Strings with extra words</td>
+</tr>
+<tr>
+<td><code>qratio</code></td>
+<td>Same as <code>levenshtein</code></td>
+<td>Code ported from other fuzzy libraries</td>
+</tr>
+<tr>
+<td><code>wratio</code></td>
+<td>The best of Levenshtein, partial, token sort and token set</td>
+<td>General use</td>
+</tr>
+</tbody>
+</table></div>
+<p>The same pairs under each scorer:</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Pair</th>
+<th><code>levenshtein</code></th>
+<th><code>partial_ratio</code></th>
+<th><code>jaccard</code></th>
+<th><code>token_sort</code></th>
+<th><code>token_set</code></th>
+<th><code>wratio</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>kitten / sitting</td>
+<td>0.571</td>
+<td>0.667</td>
+<td>0.000</td>
+<td>0.571</td>
+<td>0.571</td>
+<td>0.667</td>
+</tr>
+<tr>
+<td>apple / apple pie</td>
+<td>0.556</td>
+<td>1.000</td>
+<td>0.500</td>
+<td>0.556</td>
+<td>1.000</td>
+<td>1.000</td>
+</tr>
+<tr>
+<td>apple banana / banana apple</td>
+<td>0.167</td>
+<td>0.167</td>
+<td>1.000</td>
+<td>1.000</td>
+<td>1.000</td>
+<td>1.000</td>
+</tr>
+<tr>
+<td>fuzzy bunny / the fuzzy bunny</td>
+<td>0.733</td>
+<td>1.000</td>
+<td>0.667</td>
+<td>0.733</td>
+<td>1.000</td>
+<td>1.000</td>
+</tr>
+</tbody>
+</table></div>
+<p><code>partial_ratio</code> isn't a scorer name for <code>rank</code>. Use <code>mode="partial"</code> with the <code>levenshtein</code> scorer instead:</p>
+<div class="code"><pre tabindex="0"><code>fuzzybunny.rank(&quot;apple&quot;, [&quot;apple pie&quot;, &quot;banana&quot;], mode=&quot;partial&quot;)
+<span class="c"># [('apple pie', 1.0), ('banana', 0.2)]</span>
+</code></pre></div>
+<h2 id="normalization">Normalization</h2>
+<p><code>rank</code> and <code>batch_match</code> lowercase ASCII letters and strip ASCII punctuation before they compare. Pass <code>process=False</code> to compare the raw strings:</p>
+<div class="code"><pre tabindex="0"><code>fuzzybunny.rank(&quot;APPLE!&quot;, [&quot;apple&quot;])
+<span class="c"># [('apple', 1.0)]</span>
+
+fuzzybunny.rank(&quot;APPLE!&quot;, [&quot;apple&quot;], process=False)
+<span class="c"># [('apple', 0.0)]</span>
+</code></pre></div>
+<p>Two things to know:</p>
+<ul>
+<li>The scorer functions, such as <code>fuzzybunny.wratio(a, b)</code>, <strong>don't</strong> normalize. Lowercase the strings yourself first.</li>
+<li>Non-ASCII characters pass through unchanged, so <code>É</code> and <code>é</code> count as different letters. Case-fold accented text before you match it.</li>
+</ul>
+<h2 id="match-many-queries">Match many queries</h2>
+<p><code>batch_match</code> normalizes the candidates once and shares them across every query. With more than five queries it also runs in parallel, outside the GIL.</p>
+<div class="code"><pre tabindex="0"><code>queries = [&quot;apple&quot;, &quot;banana&quot;]
+products = [&quot;apple pie&quot;, &quot;banana bread&quot;, &quot;cherry tart&quot;, &quot;apple turnover&quot;]
+
+fuzzybunny.batch_match(queries, products, top_n=1)
+<span class="c"># [[('apple pie', 0.5555555555555556)], [('banana bread', 0.5)]]</span>
+</code></pre></div>
+<p>You get one result list per query, in the same order as the queries.</p>
+<h2 id="blend-scorers">Blend scorers</h2>
+<p>Set <code>scorer="hybrid"</code> and give each scorer a weight. The result is the weighted average, so the weights don't have to add up to 1.</p>
+<div class="code"><pre tabindex="0"><code>fuzzybunny.rank(
+    &quot;apple banana&quot;,
+    [&quot;banana apple&quot;],
+    scorer=&quot;hybrid&quot;,
+    weights={&quot;levenshtein&quot;: 0.3, &quot;token_sort&quot;: 0.7},
+)
+<span class="c"># [('banana apple', 0.75)]</span>
+</code></pre></div>
+<p>You can weight <code>levenshtein</code>, <code>jaccard</code>, <code>token_sort</code>, <code>token_set</code>, <code>qratio</code> and <code>wratio</code>. Unknown names count as a score of zero, so check the spelling.</p>
+<h2 id="use-your-own-scorer">Use your own scorer</h2>
+<p>Pass any Python function that takes two strings and returns a float:</p>
+<div class="code"><pre tabindex="0"><code>def same_initial(a, b):
+    return 1.0 if a[0] == b[0] else 0.0
+
+fuzzybunny.rank(&quot;apple&quot;, [&quot;apricot&quot;, &quot;banana&quot;], scorer=same_initial)
+<span class="c"># [('apricot', 1.0), ('banana', 0.0)]</span>
+</code></pre></div>
+<p>Your function receives normalized strings unless you pass <code>process=False</code>. It has to hold the GIL on every call, so it is much slower than the built-in scorers.</p>
+<h2 id="pandas-and-numpy">pandas and NumPy</h2>
+<p>Candidates and queries can be lists, tuples, NumPy arrays or pandas Series. When pandas is installed, importing FuzzyBunny also adds a <code>fuzzy</code> accessor to Series:</p>
+<div class="code"><pre tabindex="0"><code>import pandas as pd
+import fuzzybunny
+
+df = pd.DataFrame({&quot;names&quot;: [&quot;apple pie&quot;, &quot;banana bread&quot;, &quot;cherry tart&quot;]})
+df[&quot;names&quot;].fuzzy.match(&quot;apple&quot;, mode=&quot;partial&quot;, top_n=1)
+<span class="c"># [('apple pie', 1.0)]</span>
+</code></pre></div>
+<p><code>match</code> takes the same options as <code>rank</code>.</p>
+<h2 id="api-reference">API reference</h2>
+<h3 id="rankquery-candidates"><code>rank(query, candidates, ...)</code></h3>
+<p>Returns <code>list[tuple[str, float]]</code>.</p>
+<h3 id="batch_matchqueries-candidates"><code>batch_match(queries, candidates, ...)</code></h3>
+<p>Returns <code>list[list[tuple[str, float]]]</code>. Both functions take these options:</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>scorer</code></td>
+<td><code>"levenshtein"</code></td>
+<td>A scorer name, <code>"hybrid"</code>, or a function</td>
+</tr>
+<tr>
+<td><code>mode</code></td>
+<td><code>"full"</code></td>
+<td><code>"partial"</code> finds the best substring. It only affects <code>levenshtein</code></td>
+</tr>
+<tr>
+<td><code>process</code></td>
+<td><code>True</code></td>
+<td>Lowercase and strip punctuation first</td>
+</tr>
+<tr>
+<td><code>threshold</code></td>
+<td><code>0.0</code></td>
+<td>Drop results below this score</td>
+</tr>
+<tr>
+<td><code>top_n</code></td>
+<td><code>-1</code></td>
+<td>Maximum results per query. <code>-1</code> returns all of them</td>
+</tr>
+<tr>
+<td><code>weights</code></td>
+<td><code>None</code></td>
+<td>Scorer weights for <code>"hybrid"</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>An unknown scorer name raises <code>ValueError</code>.</p>
+<h3 id="benchmarkquery-candidates-scorersnone-n_runs5"><code>benchmark(query, candidates, scorers=None, n_runs=5)</code></h3>
+<p>Times <code>rank</code> for each scorer. Returns <code>mean</code>, <code>stddev</code>, <code>min</code> and <code>max</code> in seconds, keyed by scorer name.</p>
+<h3 id="benchmark_batchqueries-candidates-scorerlevenshtein-n_runs3"><code>benchmark_batch(queries, candidates, scorer="levenshtein", n_runs=3)</code></h3>
+<p>Times <code>batch_match</code>. Returns <code>mean</code>, <code>total_queries</code>, <code>total_candidates</code> and <code>queries_per_second</code>.</p>
+<h2 id="performance">Performance</h2>
+<p>The core is C++. When the shorter string has 64 characters or fewer, Levenshtein uses Myers' bit-parallel algorithm, which handles a whole column of the edit table in a few machine instructions. Longer strings use standard dynamic programming.</p>
+<p>Measure it on your own data before you choose a scorer:</p>
+<div class="code"><pre tabindex="0"><code>perf = fuzzybunny.benchmark(&quot;query&quot;, candidates, scorers=[&quot;levenshtein&quot;, &quot;wratio&quot;])
+print(perf[&quot;wratio&quot;][&quot;mean&quot;])
+</code></pre></div>
+<p>Further reading: <a href="https://cachevector.org">Myers' bit-parallel Levenshtein and other posts</a> on the CacheVector blog.</p>
+</article>
+</div>
+</main>
+<footer class="foot"><div class="cv-container"><span>FuzzyBunny is open source under the MIT license.</span><a href="https://github.com/cachevector/fuzzybunny/issues">Report a problem</a><a href="https://github.com/cachevector/fuzzybunny">Source</a><a href="https://cachevector.org">CacheVector</a></div></footer>
+<script src="site.js"></script>
+<script src="demo.js"></script>
+</body>
+</html>
